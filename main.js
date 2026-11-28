@@ -274,6 +274,16 @@ class GameScene extends Phaser.Scene {
       Phaser.Input.Keyboard.KeyCodes.E
     )
     this.habilidades = this.registry.get('habilidades')
+    this.touchInput = {
+      axisX: 0,
+      running: false,
+      jumpPressed: false,
+      shieldPressed: false
+    }
+
+    if (this.dispositivoComToque()) {
+      this.criarControlesToque()
+    }
 
     this.itens = this.physics.add.group()
     this.inimigos = this.physics.add.group()
@@ -297,6 +307,131 @@ class GameScene extends Phaser.Scene {
       null,
       this
     )
+  }
+
+  dispositivoComToque() {
+    return this.sys.game.device.input.touch ||
+      (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
+      (typeof window !== 'undefined' &&
+        window.matchMedia?.('(pointer: coarse)').matches)
+  }
+
+  criarControlesToque() {
+    const centro = { x: 95, y: 505 }
+    const raio = 64
+
+    this.touchButtons = []
+    this.touchJoystickPointerId = null
+    this.joystickBase = this.add.circle(centro.x, centro.y, raio, 0x17352e, 0.65)
+      .setStrokeStyle(3, 0xffffff, 0.8)
+      .setScrollFactor(0)
+      .setDepth(20)
+      .setInteractive()
+    this.joystickKnob = this.add.circle(centro.x, centro.y, 27, 0xb68143, 0.9)
+      .setStrokeStyle(2, 0xffe08a)
+      .setScrollFactor(0)
+      .setDepth(21)
+
+    this.joystickCenter = centro
+    this.joystickRadius = raio
+    this.joystickBase.on('pointerdown', pointer => {
+      if (this.touchJoystickPointerId !== null) return
+      this.touchJoystickPointerId = pointer.id
+      this.atualizarJoystickToque(pointer)
+    })
+
+    this.criarBotaoToque(700, 500, 43, 'PULAR', () => {
+      this.touchInput.jumpPressed = true
+    })
+    this.criarBotaoToque(590, 525, 34, 'CORRER', () => {
+      this.touchInput.running = true
+    }, () => {
+      this.touchInput.running = false
+    })
+
+    if (this.habilidades.escudo) {
+      this.criarBotaoToque(700, 395, 35, 'ESCUDO', () => {
+        this.touchInput.shieldPressed = true
+      })
+    }
+
+    this.input.on('pointermove', this.moverJoystickToque, this)
+    this.input.on('pointerup', this.liberarControlesToque, this)
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.input.off('pointermove', this.moverJoystickToque, this)
+      this.input.off('pointerup', this.liberarControlesToque, this)
+    })
+  }
+
+  criarBotaoToque(x, y, raio, rotulo, aoPressionar, aoSoltar) {
+    const botao = {
+      pointers: new Set(),
+      aoSoltar
+    }
+    const fundo = this.add.circle(x, y, raio, 0x285548, 0.75)
+      .setStrokeStyle(3, 0xffffff, 0.85)
+      .setScrollFactor(0)
+      .setDepth(20)
+      .setInteractive()
+
+    this.add.text(x, y, rotulo, {
+      fontSize: raio > 38 ? '14px' : '11px',
+      color: '#ffffff',
+      fontStyle: 'bold',
+      align: 'center'
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(21)
+
+    fundo.on('pointerdown', pointer => {
+      if (botao.pointers.has(pointer.id)) return
+      botao.pointers.add(pointer.id)
+      fundo.setFillStyle(0x9b6b32, 0.9)
+      aoPressionar()
+    })
+
+    botao.fundo = fundo
+    this.touchButtons.push(botao)
+  }
+
+  atualizarJoystickToque(pointer) {
+    const dx = pointer.x - this.joystickCenter.x
+    const dy = pointer.y - this.joystickCenter.y
+    const distancia = Math.hypot(dx, dy)
+    const escala = distancia > this.joystickRadius
+      ? this.joystickRadius / distancia
+      : 1
+
+    this.joystickKnob.setPosition(
+      this.joystickCenter.x + dx * escala,
+      this.joystickCenter.y + dy * escala
+    )
+    this.touchInput.axisX = distancia > 12
+      ? Phaser.Math.Clamp(dx / this.joystickRadius, -1, 1)
+      : 0
+  }
+
+  moverJoystickToque(pointer) {
+    if (pointer.id === this.touchJoystickPointerId) {
+      this.atualizarJoystickToque(pointer)
+    }
+  }
+
+  liberarControlesToque(pointer) {
+    if (pointer.id === this.touchJoystickPointerId) {
+      this.touchJoystickPointerId = null
+      this.touchInput.axisX = 0
+      this.joystickKnob.setPosition(
+        this.joystickCenter.x,
+        this.joystickCenter.y
+      )
+    }
+
+    this.touchButtons.forEach(botao => {
+      if (!botao.pointers.delete(pointer.id)) return
+      if (botao.pointers.size === 0) {
+        botao.fundo.setFillStyle(0x285548, 0.75)
+        botao.aoSoltar?.()
+      }
+    })
   }
 
   criarTexturaPlataforma() {
@@ -622,15 +757,20 @@ class GameScene extends Phaser.Scene {
     this.playerBottomAnterior = this.player.body.bottom
     this.playerVelocidadeYAnterior = this.player.body.velocity.y
 
-    if (Phaser.Input.Keyboard.JustDown(this.shieldKey) && this.habilidades.escudo) {
+    const usarEscudo = Phaser.Input.Keyboard.JustDown(this.shieldKey) ||
+      this.touchInput.shieldPressed
+    this.touchInput.shieldPressed = false
+
+    if (usarEscudo && this.habilidades.escudo) {
       this.ativarEscudo()
     }
 
     let velocidade = this.habilidades.velocidade ? 200 : 150
+    const correndo = this.shift.isDown || this.touchInput.running
 
     if (this.player.superVelocidade) {
       velocidade = 400
-    } else if (this.shift.isDown) {
+    } else if (correndo) {
       velocidade = this.habilidades.velocidade ? 300 : 250
     }
 
@@ -638,13 +778,13 @@ class GameScene extends Phaser.Scene {
 
     let moving = false
 
-    if (this.cursors.left.isDown) {
+    if (this.cursors.left.isDown || this.touchInput.axisX < -0.2) {
       this.player.setVelocityX(-velocidade)
       this.player.setFlipX(true)
       moving = true
     }
 
-    if (this.cursors.right.isDown) {
+    if (this.cursors.right.isDown || this.touchInput.axisX > 0.2) {
       this.player.setVelocityX(velocidade)
       this.player.setFlipX(false)
       moving = true
@@ -652,16 +792,18 @@ class GameScene extends Phaser.Scene {
 
     if (
       (Phaser.Input.Keyboard.JustDown(this.jumpKey) ||
-        Phaser.Input.Keyboard.JustDown(this.cursors.up)) &&
+        Phaser.Input.Keyboard.JustDown(this.cursors.up) ||
+        this.touchInput.jumpPressed) &&
       this.player.body.onFloor()
     ) {
       this.player.setVelocityY(-450)
     }
+    this.touchInput.jumpPressed = false
 
     if (!this.player.body.onFloor()) {
       this.player.play('idle', true)
     } else if (moving) {
-      if (this.shift.isDown) {
+      if (correndo) {
         this.player.play('run', true)
       } else {
         this.player.play('walk', true)
@@ -721,6 +863,7 @@ class WinScene extends Phaser.Scene {
     this.input.keyboard.once('keydown-SPACE', () =>
       this.scene.start('HubScene')
     )
+    this.input.once('pointerdown', () => this.scene.start('HubScene'))
   }
 }
 
@@ -729,6 +872,11 @@ const config = {
 
   width: 800,
   height: 600,
+
+  scale: {
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH
+  },
 
   backgroundColor: '#000000',
 

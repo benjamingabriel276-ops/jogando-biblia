@@ -22,6 +22,8 @@ Para rodar uma aula específica, altere a tag `<script>` no arquivo `index.html`
 <script src="aula1.js"></script>
 ```
 
+Em dispositivos com tela sensível ao toque, os controles na tela aparecem automaticamente durante a fase.
+
 ---
 
 ## 📖 Versículo do Curso
