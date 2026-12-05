@@ -1,5 +1,12 @@
 import { FRAMES } from '../constants/frames.js'
 
+const GUARDAS_FASE = [
+  { x: 320, plataformaY: 585, inicio: 250, fim: 420 },
+  { x: 645, plataformaY: 330, inicio: 590, fim: 700 },
+  { x: 1100, plataformaY: 350, inicio: 1045, fim: 1155 },
+  { x: 1570, plataformaY: 390, inicio: 1510, fim: 1630 }
+]
+
 export class GameScene extends Phaser.Scene {
   constructor() {
     super('GameScene')
@@ -8,8 +15,8 @@ export class GameScene extends Phaser.Scene {
   init() {
     this.vidas = this.registry.get('vidas')
     this.larguraFase = 1800
-    this.totalMoedasFase = 24
-    this.moedasColetadas = 0
+    this.totalInimigosFase = GUARDAS_FASE.length
+    this.inimigosDerrotados = 0
     this.saidaAberta = false
   }
 
@@ -329,55 +336,46 @@ export class GameScene extends Phaser.Scene {
   }
 
   criarTexturasSaida() {
-    if (this.textures.exists('saida-bloqueada')) return
+    if (this.textures.exists('cross-locked')) return
 
-    const bloqueada = this.make.graphics({ x: 0, y: 0, add: false })
-    bloqueada.fillStyle(0x543a2d)
-    bloqueada.fillRoundedRect(5, 5, 60, 75, 20)
-    bloqueada.lineStyle(5, 0xd5a45e)
-    bloqueada.strokeRoundedRect(5, 5, 60, 75, 20)
-    bloqueada.fillStyle(0x281f2e)
-    bloqueada.fillRoundedRect(14, 17, 42, 63, 16)
-    bloqueada.lineStyle(4, 0x8e3028)
-    bloqueada.lineBetween(17, 27, 53, 67)
-    bloqueada.lineBetween(53, 27, 17, 67)
-    bloqueada.generateTexture('saida-bloqueada', 70, 85)
-    bloqueada.destroy()
+    const criarCruz = (key, cor, brilho) => {
+      const graphics = this.make.graphics({ x: 0, y: 0, add: false })
+      if (brilho) {
+        graphics.fillStyle(0xffe08a, 0.35)
+        graphics.fillCircle(32, 42, 31)
+      }
+      graphics.fillStyle(cor)
+      graphics.fillRoundedRect(26, 5, 12, 70, 3)
+      graphics.fillRoundedRect(10, 22, 44, 13, 3)
+      graphics.fillStyle(brilho ? 0xfff0b5 : 0xb88446)
+      graphics.fillRect(29, 8, 3, 63)
+      graphics.generateTexture(key, 64, 80)
+      graphics.destroy()
+    }
 
-    const aberta = this.make.graphics({ x: 0, y: 0, add: false })
-    aberta.fillStyle(0x543a2d)
-    aberta.fillRoundedRect(5, 5, 60, 75, 20)
-    aberta.lineStyle(5, 0xffe08a)
-    aberta.strokeRoundedRect(5, 5, 60, 75, 20)
-    aberta.fillStyle(0x153b4a)
-    aberta.fillRoundedRect(14, 17, 42, 63, 16)
-    aberta.fillStyle(0x39c6c2, 0.8)
-    aberta.fillEllipse(35, 48, 30, 50)
-    aberta.fillStyle(0xc3fff0)
-    aberta.fillCircle(35, 48, 8)
-    aberta.generateTexture('saida-aberta', 70, 85)
-    aberta.destroy()
+    criarCruz('cross-locked', 0x765033, false)
+    criarCruz('cross-open', 0xd5a45e, true)
   }
 
   criarSaida() {
     this.saida = this.physics.add.staticImage(
       this.larguraFase - 55,
       527,
-      'saida-bloqueada'
+      'cross-locked'
     )
     this.saida.setDepth(2)
     this.saidaAbertaText = this.add.text(
       400,
       125,
-      'Saída bloqueada: pegue todas as moedas!',
+      'Derrote todos os romanos para liberar a cruz.',
       { fontSize: '17px', color: '#ffe08a' }
     ).setOrigin(0.5).setScrollFactor(0)
   }
 
   chegarNaSaida() {
-    if (this.moedasColetadas < this.totalMoedasFase) {
-      const faltam = this.totalMoedasFase - this.moedasColetadas
-      this.saidaAbertaText.setText(`Faltam ${faltam} moedas para abrir a saída.`)
+    if (this.inimigosDerrotados < this.totalInimigosFase) {
+      const faltam = this.totalInimigosFase - this.inimigosDerrotados
+      this.saidaAbertaText.setText(`Faltam ${faltam} romanos para liberar a cruz.`)
       return
     }
 
@@ -435,7 +433,7 @@ export class GameScene extends Phaser.Scene {
       color: '#ffffff'
     }).setScrollFactor(0)
 
-    this.phaseText = this.add.text(125, 80, `Moedas: ${this.moedasColetadas}/${this.totalMoedasFase}`, {
+    this.phaseText = this.add.text(125, 80, `Romanos: ${this.inimigosDerrotados}/${this.totalInimigosFase}`, {
       fontSize: '18px',
       color: '#ffffff'
     }).setScrollFactor(0)
@@ -482,19 +480,11 @@ export class GameScene extends Phaser.Scene {
       moeda.body.setSize(18, 22)
       moeda.valorPontos = 10
       moeda.powerup = null
-      moeda.moedaDaFase = true
     })
   }
 
   criarInimigos() {
-    const guardas = [
-      { x: 320, plataformaY: 585, inicio: 250, fim: 420 },
-      { x: 645, plataformaY: 330, inicio: 590, fim: 700 },
-      { x: 1100, plataformaY: 350, inicio: 1045, fim: 1155 },
-      { x: 1570, plataformaY: 390, inicio: 1510, fim: 1630 }
-    ]
-
-    guardas.forEach(({ x, plataformaY, inicio, fim }) => {
+    GUARDAS_FASE.forEach(({ x, plataformaY, inicio, fim }) => {
       const inimigo = this.inimigos.create(x, plataformaY - 35, 'roman-guard')
       inimigo.setScale(1.4)
       inimigo.body.setSize(24, 40)
@@ -536,17 +526,28 @@ export class GameScene extends Phaser.Scene {
 
     item.destroy()
     this.scoreText.setText(this.registry.get('moedas').toString())
-    if (item.moedaDaFase) {
-      this.moedasColetadas++
-      this.phaseText.setText(`Moedas: ${this.moedasColetadas}/${this.totalMoedasFase}`)
+  }
+
+  registrarDerrota(inimigo) {
+    if (!inimigo?.active) return false
+
+    inimigo.destroy()
+    this.inimigosDerrotados++
+    this.phaseText.setText(
+      `Romanos: ${this.inimigosDerrotados}/${this.totalInimigosFase}`
+    )
+
+    if (
+      this.inimigosDerrotados === this.totalInimigosFase &&
+      !this.saidaAberta
+    ) {
+      this.saidaAberta = true
+      this.saida.setTexture('cross-open')
+      this.saida.refreshBody()
+      this.saidaAbertaText.setText('Todos derrotados! Vá até a cruz.')
     }
 
-    if (this.moedasColetadas === this.totalMoedasFase && !this.saidaAberta) {
-      this.saidaAberta = true
-      this.saida.setTexture('saida-aberta')
-      this.saida.refreshBody()
-      this.saidaAbertaText.setText('Saída aberta! Vá até o fim da fase.')
-    }
+    return true
   }
 
   colidirComInimigo(player, inimigo) {
@@ -554,7 +555,7 @@ export class GameScene extends Phaser.Scene {
       this.playerVelocidadeYAnterior > 0 &&
       this.playerBottomAnterior <= inimigo.body.top + 12
     ) {
-      inimigo.destroy()
+      if (!this.registrarDerrota(inimigo)) return
       player.setVelocityY(-320)
       this.registry.set('moedas', this.registry.get('moedas') + 10)
       this.scoreText.setText(this.registry.get('moedas').toString())
@@ -740,7 +741,7 @@ export class GameScene extends Phaser.Scene {
         : inimigo.x <= this.player.x
       if (naFrente && Math.abs(inimigo.x - this.player.x) < 110 &&
           Math.abs(inimigo.y - this.player.y) < 75) {
-        inimigo.destroy()
+        if (!this.registrarDerrota(inimigo)) return
         this.registry.set('moedas', this.registry.get('moedas') + 10)
         this.scoreText.setText(this.registry.get('moedas').toString())
       }

@@ -28,25 +28,29 @@ export class HubScene extends Phaser.Scene {
       color: '#ffffff'
     }).setOrigin(0.5)
 
-    this.balanceText = this.add.text(400, 96, '', {
+    this.balanceText = this.add.text(400, 100, '', {
       fontSize: '18px',
       color: '#ffffff'
     }).setOrigin(0.5)
-    this.statusText = this.add.text(400, 118, '', {
-      fontSize: '16px',
+    this.statusText = this.add.text(400, 126, '', {
+      fontSize: '14px',
       color: '#ffe08a'
     }).setOrigin(0.5)
+    this.infoText = this.add.text(400, 150, '', {
+      fontSize: '12px',
+      color: '#d8eee4'
+    }).setOrigin(0.5)
 
-    this.criarBarraca(100, 155, 0x456f55, 'VIDA EXTRA', 'Mais um coração', '20 moedas', () =>
+    this.criarBarraca(100, 245, 0x456f55, 'VIDA EXTRA', 'Mais um coração', '20 moedas', () =>
       this.comprar('vida')
     )
-    this.criarBarraca(300, 155, 0x3f6680, 'ESCUDO', 'Protege por 5 segundos', '50 moedas', () =>
+    this.criarBarraca(300, 245, 0x3f6680, 'ESCUDO', 'Protege por 5 segundos', '50 moedas', () =>
       this.comprar('escudo')
     )
-    this.criarBarraca(500, 155, 0x9a7437, 'VELOCIDADE', 'Corra muito mais rápido', '40 moedas', () =>
+    this.criarBarraca(500, 245, 0x9a7437, 'VELOCIDADE', 'Corra muito mais rápido', '40 moedas', () =>
       this.comprar('velocidade')
     )
-    this.criarBarraca(700, 155, 0x75558a, 'PALAVRA DE DEUS', 'Arma bíblica poderosa', '60 moedas', () =>
+    this.criarBarraca(700, 245, 0x75558a, 'PALAVRA DE DEUS', 'Arma bíblica poderosa', '60 moedas', () =>
       this.comprar('biblia')
     )
 
@@ -166,7 +170,7 @@ export class HubScene extends Phaser.Scene {
     this.balanceText.setText(
       `${this.registry.get('moedas')} moedas  |  ${this.registry.get('vidas')} vidas`
     )
-    this.statusText.setText(
+    this.infoText.setText(
       `Escudo: ${habilidades.escudo ? 'equipado' : 'à venda'}  |  ` +
       `Velocidade: ${habilidades.velocidade ? 'equipada' : 'à venda'}  |  ` +
       `Palavra de Deus: ${habilidades.biblia ? 'equipada' : 'à venda'}`

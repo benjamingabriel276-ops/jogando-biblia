@@ -20,6 +20,8 @@ Este curso é focado em ensinar **Lógica de Programação** utilizando o motor 
 Abra `index.html` por um servidor local ou acesse o site publicado no GitHub Pages.
 O jogo usa módulos JavaScript nativos do navegador, sem etapa de build.
 
+O objetivo da fase é derrotar todos os romanos e chegar à cruz. As moedas continuam disponíveis para compras, mas não são necessárias para concluir a fase.
+
 ```text
 main.js                 Entrada do jogo
 src/
