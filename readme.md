@@ -15,11 +15,21 @@ Este curso é focado em ensinar **Lógica de Programação** utilizando o motor 
 | **7** | Estruturas de Repetição (Loops) | Criar vários inimigos e obstáculos de uma vez. |
 | **8** | Organização e Estados (Cenas) | Finalizar o jogo com Menu, Jogo e Vitória. |
 
-## 🛠️ Como usar
+## 🛠️ Como executar e organizar
 
-Para rodar uma aula específica, altere a tag `<script>` no arquivo `index.html`:
-```html
-<script src="aula1.js"></script>
+Abra `index.html` por um servidor local ou acesse o site publicado no GitHub Pages.
+O jogo usa módulos JavaScript nativos do navegador, sem etapa de build.
+
+```text
+main.js                 Entrada do jogo
+src/
+  main.js               Inicializa o Phaser
+  config/gameConfig.js  Configuração global e registro das cenas
+  constants/frames.js   Índices das animações e sprites
+  scenes/HubScene.js    Aldeia e loja
+  scenes/GameScene.js   Fase, controles e regras do jogo
+  scenes/WinScene.js    Tela de vitória
+assets/                 Imagens e sprites
 ```
 
 Em dispositivos com tela sensível ao toque, os controles na tela aparecem automaticamente durante a fase.
