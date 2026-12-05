@@ -39,85 +39,109 @@ class HubScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#17352e')
     this.registry.set('moedas', this.registry.get('moedas') || 0)
     this.registry.set('vidas', this.registry.has('vidas') ? this.registry.get('vidas') : 3)
-    this.registry.set('habilidades', this.registry.get('habilidades') || {
+    this.registry.set('habilidades', {
       escudo: false,
-      velocidade: false
+      velocidade: false,
+      biblia: false,
+      ...this.registry.get('habilidades')
     })
 
-    this.add.text(400, 55, 'ACAMPAMENTO', {
+    this.add.rectangle(400, 300, 800, 600, 0x6e4a2b).setDepth(-3)
+    this.add.rectangle(400, 530, 800, 140, 0x8e6b42).setDepth(-2)
+    this.add.rectangle(400, 405, 800, 18, 0xb39162).setDepth(-1)
+
+    this.add.text(400, 30, 'ALDEIA DA GALILEIA', {
       fontSize: '38px',
       color: '#ffe08a',
       fontStyle: 'bold'
     }).setOrigin(0.5)
-    this.add.text(400, 100, 'Prepare-se para entrar na fase', {
-      fontSize: '20px',
+    this.add.text(400, 68, 'Praça de comércio - prepare-se para a jornada', {
+      fontSize: '17px',
       color: '#ffffff'
     }).setOrigin(0.5)
 
-    this.balanceText = this.add.text(400, 140, '', {
-      fontSize: '20px',
+    this.balanceText = this.add.text(400, 96, '', {
+      fontSize: '18px',
       color: '#ffffff'
     }).setOrigin(0.5)
-    this.statusText = this.add.text(400, 175, '', {
-      fontSize: '20px',
-      color: '#ffffff'
+    this.statusText = this.add.text(400, 118, '', {
+      fontSize: '16px',
+      color: '#ffe08a'
     }).setOrigin(0.5)
 
-    this.criarCompra(150, 'VIDA EXTRA', 'Mais um coração (máximo 5)', '20 moedas', () =>
+    this.criarBarraca(100, 155, 0x456f55, 'VIDA EXTRA', 'Mais um coração', '20 moedas', () =>
       this.comprar('vida')
     )
-    this.criarCompra(400, 'HABILIDADE: ESCUDO', 'E ativa proteção por 5 segundos', '50 moedas', () =>
+    this.criarBarraca(300, 155, 0x3f6680, 'ESCUDO', 'Protege por 5 segundos', '50 moedas', () =>
       this.comprar('escudo')
     )
-    this.criarCompra(650, 'HABILIDADE: VELOCIDADE', 'Aumenta sua velocidade ao correr', '40 moedas', () =>
+    this.criarBarraca(500, 155, 0x9a7437, 'VELOCIDADE', 'Corra muito mais rápido', '40 moedas', () =>
       this.comprar('velocidade')
     )
+    this.criarBarraca(700, 155, 0x75558a, 'PALAVRA DE DEUS', 'Arma bíblica poderosa', '60 moedas', () =>
+      this.comprar('biblia')
+    )
 
-    this.infoText = this.add.text(400, 405, '', {
-      fontSize: '15px',
-      color: '#d8eee4',
-      align: 'center',
-      lineSpacing: 4
-    }).setOrigin(0.5)
-
-    this.criarBotao(400, 495, 340, 64, 'ENTRAR NA FASE 1', () =>
+    this.criarBotao(400, 535, 340, 64, 'ENTRAR NA FASE 1', () =>
       this.entrarNaFase()
     )
-    this.add.text(400, 552, '← → mover  |  Shift correr  |  Espaço/↑ pular\nE: usar escudo', {
-      fontSize: '14px',
+    this.add.text(400, 588, '← → mover  |  Shift correr  | Espaço/↑ pular | E escudo | F/J Palavra de Deus', {
+      fontSize: '12px',
       color: '#ffffff'
     }).setOrigin(0.5)
 
     this.atualizarPainel()
-    this.input.keyboard.once('keydown-SPACE', () => this.entrarNaFase())
     this.input.keyboard.on('keydown-ONE', () => this.comprar('vida'))
     this.input.keyboard.on('keydown-TWO', () => this.comprar('escudo'))
     this.input.keyboard.on('keydown-THREE', () => this.comprar('velocidade'))
+    this.input.keyboard.on('keydown-FOUR', () => this.comprar('biblia'))
   }
 
-  criarCompra(x, titulo, descricao, preco, acao) {
-    const card = this.add.rectangle(x, 290, 220, 180, 0x285548)
-      .setStrokeStyle(2, 0x9bc7a8)
-    card.setInteractive({ useHandCursor: true })
-    card.on('pointerdown', acao)
-    card.on('pointerover', () => card.setFillStyle(0x356b58))
-    card.on('pointerout', () => card.setFillStyle(0x285548))
+  criarBarraca(x, y, cor, titulo, descricao, preco, acao) {
+    this.add.triangle(x, y - 20, 0, 55, 85, 55, 42, 0, cor)
+      .setStrokeStyle(3, 0xffe08a)
+      .setOrigin(0.5)
+    this.add.rectangle(x, y + 35, 82, 92, 0xd8c19a)
+      .setStrokeStyle(3, 0x60432d)
+    this.add.rectangle(x, y + 66, 70, 30, 0x60432d)
 
-    this.add.text(x, 235, titulo, {
-      fontSize: '17px',
+    const comerciante = this.add.circle(x - 18, y + 48, 10, 0xb97d4b)
+      .setStrokeStyle(2, 0x5c3825)
+    this.add.circle(x - 18, y + 35, 12, 0x6c3f27)
+    this.add.rectangle(x - 18, y + 62, 28, 18, 0x315b48)
+
+    const produto = this.add.rectangle(x + 20, y + 55, 24, 16, 0xf3dfaa)
+      .setStrokeStyle(2, 0x60432d)
+    this.add.line(x + 20, y + 55, -8, 0, 8, 0, 0x60432d, 1)
+    produto.setInteractive({ useHandCursor: true })
+    produto.on('pointerdown', acao)
+    produto.on('pointerover', () => produto.setFillStyle(0xfff0b5))
+    produto.on('pointerout', () => produto.setFillStyle(0xf3dfaa))
+
+    this.add.text(x, y - 72, titulo, {
+      fontSize: '13px',
       color: '#ffe08a',
+      fontStyle: 'bold',
       align: 'center',
-      wordWrap: { width: 200 }
+      wordWrap: { width: 170 }
     }).setOrigin(0.5)
-    this.add.text(x, 285, descricao, {
-      fontSize: '15px',
+    this.add.text(x, y + 96, descricao, {
+      fontSize: '12px',
       color: '#ffffff',
       align: 'center',
-      wordWrap: { width: 190 }
+      wordWrap: { width: 170 }
     }).setOrigin(0.5)
-    this.add.text(x, 345, preco, {
-      fontSize: '18px',
-      color: '#ffe08a'
+
+    const botaoPreco = this.add.rectangle(x, y + 125, 150, 38, 0x9b6b32)
+      .setStrokeStyle(2, 0xffe08a)
+      .setInteractive({ useHandCursor: true })
+    botaoPreco.on('pointerdown', acao)
+    botaoPreco.on('pointerover', () => botaoPreco.setFillStyle(0xb68143))
+    botaoPreco.on('pointerout', () => botaoPreco.setFillStyle(0x9b6b32))
+    this.add.text(x, y + 125, preco, {
+      fontSize: '15px',
+      color: '#ffffff',
+      fontStyle: 'bold'
     }).setOrigin(0.5)
   }
 
@@ -142,7 +166,8 @@ class HubScene extends Phaser.Scene {
     const compras = {
       vida: { preco: 20, disponivel: vidas < 5 },
       escudo: { preco: 50, disponivel: !habilidades.escudo },
-      velocidade: { preco: 40, disponivel: !habilidades.velocidade }
+      velocidade: { preco: 40, disponivel: !habilidades.velocidade },
+      biblia: { preco: 60, disponivel: !habilidades.biblia }
     }
     const compra = compras[tipo]
 
@@ -173,9 +198,10 @@ class HubScene extends Phaser.Scene {
     this.balanceText.setText(
       `${this.registry.get('moedas')} moedas  |  ${this.registry.get('vidas')} vidas`
     )
-    this.infoText.setText(
-      `Escudo: ${habilidades.escudo ? 'comprado' : 'não comprado'}\n` +
-      `Velocidade: ${habilidades.velocidade ? 'comprada' : 'não comprada'}`
+    this.statusText.setText(
+      `Escudo: ${habilidades.escudo ? 'equipado' : 'à venda'}  |  ` +
+      `Velocidade: ${habilidades.velocidade ? 'equipada' : 'à venda'}  |  ` +
+      `Palavra de Deus: ${habilidades.biblia ? 'equipada' : 'à venda'}`
     )
   }
 
@@ -246,6 +272,7 @@ class GameScene extends Phaser.Scene {
     this.criarTexturaPlataforma()
     this.criarTexturaRomano()
     this.criarTexturasSaida()
+    this.criarTexturaBiblia()
 
     this.player = this.physics.add.sprite(80, 520, 'idle-sheet', 0)
 
@@ -273,12 +300,19 @@ class GameScene extends Phaser.Scene {
     this.shieldKey = this.input.keyboard.addKey(
       Phaser.Input.Keyboard.KeyCodes.E
     )
+    this.bibleKey = this.input.keyboard.addKey(
+      Phaser.Input.Keyboard.KeyCodes.F
+    )
+    this.altBibleKey = this.input.keyboard.addKey(
+      Phaser.Input.Keyboard.KeyCodes.J
+    )
     this.habilidades = this.registry.get('habilidades')
     this.touchInput = {
       axisX: 0,
       running: false,
       jumpPressed: false,
-      shieldPressed: false
+      shieldPressed: false,
+      biblePressed: false
     }
 
     if (this.dispositivoComToque()) {
@@ -352,6 +386,11 @@ class GameScene extends Phaser.Scene {
     if (this.habilidades.escudo) {
       this.criarBotaoToque(700, 395, 35, 'ESCUDO', () => {
         this.touchInput.shieldPressed = true
+      })
+    }
+    if (this.habilidades.biblia) {
+      this.criarBotaoToque(590, 410, 38, 'BÍBLIA', () => {
+        this.touchInput.biblePressed = true
       })
     }
 
@@ -484,6 +523,23 @@ class GameScene extends Phaser.Scene {
     graphics.fillRect(10, 46, 11, 2)
     graphics.fillRect(21, 46, 11, 2)
     graphics.generateTexture('roman-guard', 42, 50)
+    graphics.destroy()
+  }
+
+  criarTexturaBiblia() {
+    if (this.textures.exists('bible-weapon')) return
+
+    const graphics = this.make.graphics({ x: 0, y: 0, add: false })
+    graphics.fillStyle(0x552a78)
+    graphics.fillRoundedRect(4, 2, 28, 36, 4)
+    graphics.fillStyle(0xd6b568)
+    graphics.fillRect(8, 2, 20, 36)
+    graphics.fillStyle(0x3b1d55)
+    graphics.fillRect(4, 7, 28, 27)
+    graphics.lineStyle(2, 0xffe08a)
+    graphics.lineBetween(18, 9, 18, 31)
+    graphics.lineBetween(12, 16, 24, 16)
+    graphics.generateTexture('bible-weapon', 36, 40)
     graphics.destroy()
   }
 
@@ -773,8 +829,16 @@ class GameScene extends Phaser.Scene {
       this.touchInput.shieldPressed
     this.touchInput.shieldPressed = false
 
+    const usarBiblia = Phaser.Input.Keyboard.JustDown(this.bibleKey) ||
+      Phaser.Input.Keyboard.JustDown(this.altBibleKey) ||
+      this.touchInput.biblePressed
+    this.touchInput.biblePressed = false
+
     if (usarEscudo && this.habilidades.escudo) {
       this.ativarEscudo()
+    }
+    if (usarBiblia && this.habilidades.biblia) {
+      this.usarPalavraDeDeus()
     }
 
     let velocidade = this.habilidades.velocidade ? 200 : 150
@@ -851,6 +915,51 @@ class GameScene extends Phaser.Scene {
   resetarPlayer() {
     this.player.setPosition(80, 520)
     this.player.setVelocity(0, 0)
+  }
+
+  usarPalavraDeDeus() {
+    if (this.time.now < (this.proximoAtaqueBiblia || 0)) return
+    this.proximoAtaqueBiblia = this.time.now + 700
+
+    this.player.play('attack', true)
+    const direcao = this.player.flipX ? -1 : 1
+    const arma = this.add.image(
+      this.player.x + direcao * 48,
+      this.player.y - 5,
+      'bible-weapon'
+    ).setScale(1.4).setFlipX(direcao < 0).setDepth(5)
+
+    const brilho = this.add.circle(
+      this.player.x + direcao * 75,
+      this.player.y - 5,
+      34,
+      0xfff0a6,
+      0.65
+    ).setDepth(4)
+
+    this.tweens.add({
+      targets: [arma, brilho],
+      alpha: 0,
+      scale: 1.8,
+      duration: 260,
+      onComplete: () => {
+        arma.destroy()
+        brilho.destroy()
+      }
+    })
+
+    this.inimigos.children.iterate(inimigo => {
+      if (!inimigo || !inimigo.active) return
+      const naFrente = direcao > 0
+        ? inimigo.x >= this.player.x
+        : inimigo.x <= this.player.x
+      if (naFrente && Math.abs(inimigo.x - this.player.x) < 110 &&
+          Math.abs(inimigo.y - this.player.y) < 75) {
+        inimigo.destroy()
+        this.registry.set('moedas', this.registry.get('moedas') + 10)
+        this.scoreText.setText(this.registry.get('moedas').toString())
+      }
+    })
   }
 
   ativarEscudo() {
