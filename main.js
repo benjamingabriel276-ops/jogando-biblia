@@ -247,7 +247,7 @@ class GameScene extends Phaser.Scene {
     this.criarTexturaRomano()
     this.criarTexturasSaida()
 
-    this.player = this.physics.add.sprite(80, 450, 'idle-sheet', 0)
+    this.player = this.physics.add.sprite(80, 520, 'idle-sheet', 0)
 
     this.player.setScale(1.5)
     this.player.setCollideWorldBounds(true)
@@ -654,13 +654,17 @@ class GameScene extends Phaser.Scene {
     ]
 
     guardas.forEach(({ x, plataformaY, inicio, fim }) => {
-      const inimigo = this.inimigos.create(x, plataformaY - 38, 'roman-guard')
+      const inimigo = this.inimigos.create(x, plataformaY - 35, 'roman-guard')
       inimigo.setScale(1.4)
       inimigo.body.setSize(24, 40)
       inimigo.body.setAllowGravity(true)
+      inimigo.setCollideWorldBounds(true)
+      inimigo.setBounce(0)
       inimigo.setVelocityX(70)
       inimigo.setData('inicioPatrulha', inicio)
       inimigo.setData('fimPatrulha', fim)
+      inimigo.setData('spawnX', x)
+      inimigo.setData('spawnY', plataformaY - 35)
     })
   }
 
@@ -736,7 +740,7 @@ class GameScene extends Phaser.Scene {
     this.player.setAlpha(0.5)
 
     this.player.setVelocity(0, 0)
-    this.player.setPosition(80, 450)
+    this.resetarPlayer()
 
     this.time.delayedCall(1000, () => {
       this.player.invencivel = false
@@ -756,6 +760,14 @@ class GameScene extends Phaser.Scene {
     if (!this.player.active) return
     this.playerBottomAnterior = this.player.body.bottom
     this.playerVelocidadeYAnterior = this.player.body.velocity.y
+
+    if (
+      this.player.y > 610 ||
+      this.player.x < 20 ||
+      this.player.x > this.larguraFase - 20
+    ) {
+      this.resetarPlayer()
+    }
 
     const usarEscudo = Phaser.Input.Keyboard.JustDown(this.shieldKey) ||
       this.touchInput.shieldPressed
@@ -815,12 +827,30 @@ class GameScene extends Phaser.Scene {
     this.inimigos.children.iterate(inimigo => {
       if (!inimigo || !inimigo.active) return
 
+      if (
+        inimigo.y > 610 ||
+        inimigo.x < 20 ||
+        inimigo.x > this.larguraFase - 20
+      ) {
+        inimigo.setPosition(
+          inimigo.getData('spawnX'),
+          inimigo.getData('spawnY')
+        )
+        inimigo.setVelocity(70, 0)
+        return
+      }
+
       const inicio = inimigo.getData('inicioPatrulha')
       const fim = inimigo.getData('fimPatrulha')
       if (inimigo.x <= inicio) inimigo.setVelocityX(70)
       if (inimigo.x >= fim) inimigo.setVelocityX(-70)
       inimigo.setFlipX(inimigo.body.velocity.x < 0)
     })
+  }
+
+  resetarPlayer() {
+    this.player.setPosition(80, 520)
+    this.player.setVelocity(0, 0)
   }
 
   ativarEscudo() {
